@@ -1,0 +1,32 @@
+services:
+    postgres:
+      image: postgres:17
+      restart: "no"
+      volumes:
+        - postgres-data:/var/lib/postgresql/data
+
+      healthcheck:
+        test: pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB
+        interval: 5s
+        timeout: 5s
+        start_period: 10s
+        retries: 5
+      env_file: secret.env
+      ports:
+        - "5433:5432"
+    telegram-bot:
+      image: telegram-bot:latest
+      build:
+        context: .
+        args:
+          DOCKER_BUILDKIT: 1
+      restart: "no"
+      ports:
+        - "8080:8080"
+      depends_on:
+        - postgres
+      env_file: secret.env
+      environment:
+        POSTGRES_HOST: postgres
+volumes:
+  postgres-data:
